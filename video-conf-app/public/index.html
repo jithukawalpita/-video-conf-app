@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Control Room — AI Video Meetings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ JOIN SCREEN ============ -->
+<section id="join-screen" class="screen join-screen">
+  <div class="join-card">
+    <div class="brand">
+      <span class="tally"></span>
+      <span class="brand-name">CONTROL ROOM</span>
+    </div>
+    <h1>Step into the room.</h1>
+    <p class="sub">Peer-to-peer video, no middleman servers watching your call — plus an AI producer that takes the notes so you don't have to.</p>
+
+    <label class="field">
+      <span>Your name</span>
+      <input id="name-input" type="text" placeholder="e.g. Alex" maxlength="40" />
+    </label>
+
+    <label class="field">
+      <span>Room code</span>
+      <input id="room-input" type="text" placeholder="e.g. launch-standup" maxlength="60" />
+    </label>
+
+    <div class="join-actions">
+      <button id="join-btn" class="btn btn-primary">Enter room</button>
+      <button id="new-room-btn" class="btn btn-ghost" type="button">Generate a room code</button>
+    </div>
+
+    <div id="join-error" class="join-error" hidden></div>
+
+    <div class="device-check">
+      <video id="preview-video" autoplay muted playsinline></video>
+      <div class="device-controls">
+        <button id="preview-mic" class="pill-toggle" data-on="true">Mic</button>
+        <button id="preview-cam" class="pill-toggle" data-on="true">Camera</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CALL SCREEN ============ -->
+<section id="call-screen" class="screen call-screen" hidden>
+
+  <header class="call-header">
+    <div class="header-left">
+      <span class="tally live" id="tally-light"></span>
+      <span class="room-label">ROOM <span id="room-name-display" class="mono"></span></span>
+    </div>
+    <div class="header-right">
+      <button id="copy-link-btn" class="btn btn-ghost small">Copy invite link</button>
+      <span id="participant-count" class="mono muted"></span>
+    </div>
+  </header>
+
+  <!-- Device settings modal -->
+  <div id="settings-overlay" class="overlay" hidden>
+    <div class="settings-modal">
+      <h2>Devices</h2>
+      <label class="field">
+        <span>Camera</span>
+        <select id="camera-select"></select>
+      </label>
+      <label class="field">
+        <span>Microphone</span>
+        <select id="mic-select"></select>
+      </label>
+      <label class="field">
+        <span>Speaker</span>
+        <select id="speaker-select"></select>
+      </label>
+      <button id="settings-close" class="btn btn-primary small">Done</button>
+    </div>
+  </div>
+
+  <!-- Reactions popover -->
+  <div id="reactions-popover" class="reactions-popover" hidden>
+    <button class="reaction-emoji" data-emoji="👍">👍</button>
+    <button class="reaction-emoji" data-emoji="🎉">🎉</button>
+    <button class="reaction-emoji" data-emoji="😂">😂</button>
+    <button class="reaction-emoji" data-emoji="❤️">❤️</button>
+    <button class="reaction-emoji" data-emoji="👏">👏</button>
+  </div>
+
+  <main class="call-body">
+    <div id="video-grid" class="video-grid"></div>
+
+    <aside id="side-panel" class="side-panel" hidden>
+      <div class="side-panel-tabs">
+        <button class="tab-btn active" data-tab="chat">Chat</button>
+        <button class="tab-btn" data-tab="captions">Live captions</button>
+        <button class="tab-btn" data-tab="notes">AI notes</button>
+      </div>
+
+      <div class="tab-panel" data-panel="chat">
+        <div id="chat-log" class="scroll-log"></div>
+        <form id="chat-form" class="panel-input-row">
+          <input id="chat-input" type="text" placeholder="Message everyone" autocomplete="off" />
+          <button type="submit" class="btn btn-primary small">Send</button>
+        </form>
+      </div>
+
+      <div class="tab-panel" data-panel="captions" hidden>
+        <div id="captions-log" class="scroll-log mono"></div>
+        <p class="hint">Live captions use your browser's built-in speech recognition (Chrome/Edge). They also feed the AI summary below.</p>
+      </div>
+
+      <div class="tab-panel" data-panel="notes" hidden>
+        <button id="summarize-btn" class="btn btn-primary small">Generate summary &amp; action items</button>
+        <div id="notes-status" class="hint"></div>
+        <div id="notes-output" class="notes-output"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="control-console">
+    <div class="console-group">
+      <button id="toggle-mic" class="console-btn" data-on="true" title="Mute/unmute">
+        <span class="icon">Mic</span>
+      </button>
+      <button id="toggle-cam" class="console-btn" data-on="true" title="Camera on/off">
+        <span class="icon">Cam</span>
+      </button>
+      <button id="toggle-share" class="console-btn" title="Share screen">
+        <span class="icon">Share</span>
+      </button>
+      <button id="toggle-record" class="console-btn" title="Record locally">
+        <span class="icon">Rec</span>
+      </button>
+      <button id="toggle-settings" class="console-btn" title="Camera & mic settings">
+        <span class="icon">Devices</span>
+      </button>
+    </div>
+    <div class="console-group">
+      <button id="toggle-reactions" class="console-btn" title="Reactions">
+        <span class="icon">React</span>
+      </button>
+      <button id="toggle-hand" class="console-btn" data-on="false" title="Raise hand">
+        <span class="icon">Hand</span>
+      </button>
+      <button id="toggle-view" class="console-btn" title="Switch to speaker view">
+        <span class="icon">View</span>
+      </button>
+      <button id="toggle-chat" class="console-btn" title="Chat">
+        <span class="icon">Chat</span>
+      </button>
+      <button id="toggle-captions" class="console-btn" title="Live captions">
+        <span class="icon">CC</span>
+      </button>
+    </div>
+    <div class="console-group">
+      <button id="leave-btn" class="console-btn leave" title="Leave call">
+        <span class="icon">Leave</span>
+      </button>
+    </div>
+  </footer>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
